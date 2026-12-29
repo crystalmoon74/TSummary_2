@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>고객 응대 에이전트 만들기</title><meta name="description" content="쇼핑몰 문의를 알맞은 곳으로 보내는 라우터를 만들고, 점수로 비교한 뒤 답변까지 연결합니다."><link rel="icon" href="data:,"><style>
+:root{--bg:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--soft:#f3f5f8;
+--llm:#c2410c;--code:#0b6b87;--human:#7a5c00;--data:#566274;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#eceff3;--mute:#a7b0bc;--line:#3a414b;--soft:#23272d;
+--llm:#ff9a62;--code:#5cc4e0;--human:#e5bf4f;--data:#a9b4c2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:800px;margin:0 auto;padding:24px 16px 40px}
+a{color:var(--code)}
+h1{font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.25;margin:4px 0 8px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.15rem;margin:32px 0 8px}
+.lead{margin:0 0 14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;padding:0;list-style:none;font-size:.86rem;color:var(--mute)}
+.legend i{display:inline-block;width:22px;height:13px;margin-right:6px;vertical-align:-1px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.legend .llm i{border-radius:7px}.legend .human i{border-radius:4px;border-style:double;border-width:4px;height:15px}.legend .data i{border-style:dashed}
+.llm{--c:var(--llm)}.code{--c:var(--code)}.human{--c:var(--human)}.data{--c:var(--data)}
+.player{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px;background:var(--soft);border-bottom:1px solid var(--line)}
+button{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:6px;cursor:pointer;min-height:36px}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--code);outline-offset:1px}
+.tabs button{flex:none;padding:4px 10px;font-size:.86rem;color:var(--mute);white-space:nowrap}
+.tabs button[aria-current=true]{background:var(--bg);color:var(--ink);border-color:var(--line);font-weight:700}
+svg.stage{display:block;width:100%;height:auto}
+.cap{padding:4px 18px 10px;min-height:5.6em}
+.cap b{display:block;font-size:1.06rem}.cap p{margin:2px 0 0}
+.ctl{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
+.ctl button{padding:4px 12px;border-color:var(--line);font-size:.88rem;white-space:nowrap}
+.ctl .play{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:92px;font-weight:700}
+.ctl button:disabled{opacity:.4;cursor:default}
+.ctl input{flex:1;min-width:40px;accent-color:var(--code)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:20px;margin-top:8px}
+.sum h3{margin:0 0 4px;font-size:.98rem;color:var(--c);border-top:3px solid var(--c);padding-top:8px}
+.sum ul{margin:0;padding-left:1.1em}.sum li{margin:4px 0}
+.warn{--c:var(--ink)}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:700}
+details li{margin:10px 0}
+nav.units{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px;font-size:.92rem}
+.embed main{padding:0;max-width:none}.embed .page{display:none}.embed .player{border:0;border-radius:0}
+.list{list-style:none;margin:20px 0 0;padding:0}.list li{border-top:1px solid var(--line);padding:18px 0}
+.list a{font-size:1.15rem;font-weight:700}.list p{margin:4px 0 8px;color:var(--mute)}.list img{width:100%;height:auto;display:block}
+svg text{font-family:inherit;fill:var(--ink)}
+@media (max-width:520px){.cap{min-height:8.6em}}
+</style></head><body>
+<main>
+<div class="page"><a href="index.html">에이전트 팀 꾸리기</a><h1>고객 응대 에이전트 만들기</h1><p class="lead">쇼핑몰 문의를 알맞은 곳으로 보내는 라우터를 만들고, 점수로 비교한 뒤 답변까지 연결합니다.</p></div>
+<ul class="legend page"><li class="llm"><i></i>LLM이 판단</li><li class="code"><i></i>코드가 처리</li><li class="human"><i></i>사람</li><li class="data"><i></i>자료와 결과</li></ul>
+<section class="player" aria-label="움직이는 그림">
+<div class="tabs"></div>
+<svg class="stage" viewBox="0 0 480 300" role="img"></svg>
+<div class="cap"><b></b><p></p></div>
+<div class="ctl"><button type="button" class="play">재생</button><button type="button" class="prev">이전</button><button type="button" class="next">다음</button><input type="range" min="0" max="1000" value="0" aria-label="장면 안에서 이동"></div>
+</section>
+<div class="page"><h2>이것만 기억하세요</h2><div class="sum"><div class="llm"><h3>LLM에게 맡긴 일</h3><ul><li>문의를 다섯 유형 중 하나로 분류하기</li><li>해당 유형의 매뉴얼만 읽고 답변 쓰기</li></ul></div><div class="code"><h3>코드로 정한 일</h3><ul><li>확신도가 낮으면 상담원에게 넘기기</li><li>유형에 맞는 매뉴얼 장 고르기</li><li>정답과 비교해 점수 매기기</li></ul></div><div class="warn"><h3>주의할 점</h3><ul><li>LLM이 적은 확신도는 실제보다 높을 수 있습니다.</li><li>holdout은 고치는 일을 마친 뒤에 엽니다.</li><li>"넘기겠습니다"라는 문장만으로는 넘어가지 않습니다.</li></ul></div></div>
+<details><summary>장면 설명을 글로 읽기</summary><ol><li><b>잘못 보내면 뒤의 일이 모두 어긋납니다</b><br>회사 매뉴얼이 나눈 네 유형에, 어디에도 속하지 않는 문의를 받을 "범위 밖"을 더했습니다. 단어가 아니라 고객이 원하는 결과로 나눕니다. "낱개로 살 수 있나요?"는 주문하려는 문의입니다. 상품 문의로 잘못 보내면 엉뚱한 규정을 읽고, 자연스럽지만 틀린 답을 하게 됩니다.</li><li><b>고칠 때 보는 문의와 마지막에 볼 문의를 나눕니다</b><br>라우터보다 정답이 붙은 문의 묶음, 평가셋을 먼저 준비합니다. 조정용은 틀린 문의를 읽고 고칠 때 몇 번이든 봅니다. holdout은 다 고친 뒤에 엽니다. 처음 보는 문의를 얼마나 맞힐지 짐작하는 근거가 됩니다.</li><li><b>분류 방법만 바꿔 끼워 비교합니다</b><br>분류와 처리 판단을 나눠 두면, 분류 노드만 갈아 끼워 공정하게 비교할 수 있습니다. 규칙: 키워드로 나눕니다. 빠르고 이유가 분명하지만 목록에 없는 표현을 놓칩니다. LLM: 뜻을 읽고 근거도 적습니다. 대신 애매한 문의에도 확신도를 높게 적곤 합니다. Decisions API: 선택지마다 확률을 계산합니다. 애매한 문의를 골라내기 좋지만 선택지 순서에 영향을 받습니다.</li><li><b>애매하면 상담원에게 넘깁니다</b><br>게이트는 유형과 확신도를 보고 코드로 정합니다. 교재의 처음 기준은 0.5입니다. 확신도가 높으면 답변 노드로 갑니다. 기준보다 낮으면 상담원에게 넘깁니다. 확신해도 범위 밖이면 다른 곳을 안내합니다. 기준값은 라우터마다 따로 정해야 합니다.</li><li><b>필요한 장만 읽고 답합니다</b><br>매뉴얼은 1만 3천 자가 넘습니다. 다 넣으면 비용이 늘고 관계없는 규정이 섞입니다. 배송 문의면 배송 장과, 언제나 필요한 공통 원칙만 넣습니다. [어드민 조회]라고 적힌 값은 상품마다 다릅니다. 짐작하지 않고 상품명을 물어봅니다.</li><li><b>답변 문장은 아무것도 실행하지 않습니다</b><br>매뉴얼에는 같은 일로 세 번 이상 문의하면 즉시 넘기라고 적혀 있습니다. 답변 노드가 "담당 부서로 넘기겠습니다"라고 써도, 글일 뿐 실제로 넘어간 곳은 없습니다. 고객은 처리 중이라 믿고 상담원은 모르는 미감지 장애가 됩니다. 넘기는 일은 그래프의 경로로 만듭니다.</li></ol></details>
+<nav class="units"><span>이전 단원: <a href="01-langgraph.html">LangGraph로 에이전트 워크플로 설계하기</a></span><span>다음 단원: <a href="03-newsletter.html">뉴스레터 에이전트 만들기</a></span></nav></div>
+</main>
+<script>
+const UNIT={title:'고객 응대 에이전트 만들기',
+lead:'쇼핑몰 문의를 알맞은 곳으로 보내는 라우터를 만들고, 점수로 비교한 뒤 답변까지 연결합니다.',
+flow:[['고객 문의','data'],['분류','llm'],['게이트','code'],['매뉴얼 답변','llm']],
+llm:['문의를 다섯 유형 중 하나로 분류하기','해당 유형의 매뉴얼만 읽고 답변 쓰기'],
+code:['확신도가 낮으면 상담원에게 넘기기','유형에 맞는 매뉴얼 장 고르기','정답과 비교해 점수 매기기'],
+warn:['LLM이 적은 확신도는 실제보다 높을 수 있습니다.','holdout은 고치는 일을 마친 뒤에 엽니다.','"넘기겠습니다"라는 문장만으로는 넘어가지 않습니다.'],
+scenes:[
+{tab:'왜 라우팅?',title:'잘못 보내면 뒤의 일이 모두 어긋납니다',dur:8.5,caps:[[0,'회사 매뉴얼이 나눈 네 유형에, 어디에도 속하지 않는 문의를 받을 "범위 밖"을 더했습니다.'],[2.4,'단어가 아니라 고객이 원하는 결과로 나눕니다. "낱개로 살 수 있나요?"는 주문하려는 문의입니다.'],[5.4,'상품 문의로 잘못 보내면 엉뚱한 규정을 읽고, 자연스럽지만 틀린 답을 하게 됩니다.']],draw(s){
+ s.box('q',88,150,150,62,'낱개로\n살 수 있나요?','data').box('c',240,150,90,54,'라우터','llm',{at:.3});
+ [['o','주문·구매'],['p','상품 문의'],['s','배송'],['r','교환·반품·환불'],['x','범위 밖']].forEach(([k,t],n)=>s.box(k,400,38+56*n,136,40,t,'data',{at:.5+n*.12,z:14}).edge('c',k,{at:1.2,dash:1}));
+ s.edge('q','c',{at:.9}).send('q','c',{at:2.2,dur:.7}).lit('c',2.9,3.6).send('c','o',{at:3.5}).lit('o',4.4)}},
+{tab:'평가셋 나누기',title:'고칠 때 보는 문의와 마지막에 볼 문의를 나눕니다',dur:9,caps:[[0,'라우터보다 정답이 붙은 문의 묶음, 평가셋을 먼저 준비합니다.'],[2.2,'조정용은 틀린 문의를 읽고 고칠 때 몇 번이든 봅니다.'],[5.6,'holdout은 다 고친 뒤에 엽니다. 처음 보는 문의를 얼마나 맞힐지 짐작하는 근거가 됩니다.']],draw(s){
+ s.box('a',240,45,190,50,'정답이 있는 문의','data').box('d',125,150,150,54,'조정용(dev)','data',{at:.7,sub:'몇 번이든'}).box('h',355,150,150,54,'holdout','data',{at:.9,sub:'마지막에'}).edge('a','d',{at:1}).edge('a','h',{at:1.1});
+ s.send('a','d',{at:1.4}).send('a','h',{at:1.4}).box('f',125,255,150,46,'라우터 고치기','human',{at:2.2}).box('v',355,255,150,46,'최종 점수','code',{at:5.6});
+ s.edge('d','f',{at:2.5,bend:-20}).edge('f','d',{at:2.6,bend:-20});for(const t of[2.9,4.3])s.send('d','f',{at:t,dur:.6}).send('f','d',{at:t+.7,dur:.6});
+ s.lit('d',2.8,5.5).edge('h','v',{at:5.8}).lit('h',5.8).send('h','v',{at:6.4}).lit('v',7.3)}},
+{tab:'세 가지 라우터',title:'분류 방법만 바꿔 끼워 비교합니다',dur:10,caps:[[0,'분류와 처리 판단을 나눠 두면, 분류 노드만 갈아 끼워 공정하게 비교할 수 있습니다.'],[1.8,'규칙: 키워드로 나눕니다. 빠르고 이유가 분명하지만 목록에 없는 표현을 놓칩니다.'],[4.4,'LLM: 뜻을 읽고 근거도 적습니다. 대신 애매한 문의에도 확신도를 높게 적곤 합니다.'],[7,'Decisions API: 선택지마다 확률을 계산합니다. 애매한 문의를 골라내기 좋지만 선택지 순서에 영향을 받습니다.']],draw(s){
+ s.box('q',65,215,90,48,'문의','data').box('g',370,215,130,54,'게이트','code',{at:.3,sub:'그대로 둠'});
+ s.box('slot',215,215,140,60,'','data',{at:.2}).edge('q','slot',{at:.6}).edge('slot','g',{at:.7});
+ [['r','규칙','code',85],['l','LLM','llm',240],['d','Decisions API','llm',395]].forEach(([k,t,c,x],n)=>{const a=1.8+n*2.6;s.box(k,x,65,130,50,t,c,{at:.8+n*.15}).lit(k,a,a+2.4).box(k+'2',215,215,130,50,t,c,{at:a,until:n<2?a+2.3:null}).send('q','slot',{at:a+.5,dur:.6}).send('slot','g',{at:a+1.2,dur:.7,k:c})});
+ s.note(240,130,'같은 문의로 채점: macro F1, 혼동 행렬, 걸린 시간',{at:1.2})}},
+{tab:'확신도 게이트',title:'애매하면 상담원에게 넘깁니다',dur:10,caps:[[0,'게이트는 유형과 확신도를 보고 코드로 정합니다. 교재의 처음 기준은 0.5입니다.'],[2,'확신도가 높으면 답변 노드로 갑니다.'],[4.6,'기준보다 낮으면 상담원에게 넘깁니다.'],[7.2,'확신해도 범위 밖이면 다른 곳을 안내합니다. 기준값은 라우터마다 따로 정해야 합니다.']],draw(s){
+ s.box('c',75,150,100,54,'분류','llm').box('g',225,150,116,58,'게이트','code',{at:.2,sub:'0.5 이상?'}).box('a',398,60,130,48,'답변 쓰기','llm',{at:.4}).box('h',398,150,130,50,'상담원','human',{at:.5}).box('x',398,240,130,48,'범위 밖 안내','code',{at:.6});
+ s.edge('c','g',{at:.8});for(const k of['a','h','x'])s.edge('g',k,{at:1,dash:1});
+ [['0.93','a',2.2],['0.31','h',4.8],['범위 밖 0.90','x',7.3]].forEach(([t,k,a])=>s.send('c','g',{at:a,dur:.8,t,k:'llm'}).lit('g',a+.8,a+1.3).send('g',k,{at:a+1.2,t,k:'llm'}).lit(k,a+2.1,k=='x'?null:a+2.6));s.note(150,265,'(확신도 숫자는 예시)',{at:1.4,z:12})}},
+{tab:'매뉴얼로 답변',title:'필요한 장만 읽고 답합니다',dur:9,caps:[[0,'매뉴얼은 1만 3천 자가 넘습니다. 다 넣으면 비용이 늘고 관계없는 규정이 섞입니다.'],[2.2,'배송 문의면 배송 장과, 언제나 필요한 공통 원칙만 넣습니다.'],[5.6,'[어드민 조회]라고 적힌 값은 상품마다 다릅니다. 짐작하지 않고 상품명을 물어봅니다.']],draw(s){
+ [['m0','공통 원칙'],['m1','주문·구매'],['m2','상품'],['m3','배송'],['m4','교환·반품']].forEach(([k,t],n)=>s.box(k,85,38+56*n,130,40,t,'data',{at:.1*n,z:14}));
+ s.box('w',270,122,120,56,'답변 노드','llm',{at:.6}).box('o',408,122,104,56,'답변','data',{at:.8}).edge('w','o',{at:1.1});
+ for(const k of['m1','m2','m4'])s.dim(k,2.2);s.edge('m0','w',{at:2.6}).edge('m3','w',{at:2.6}).lit('m0',2.2).lit('m3',2.2).send('m0','w',{at:3.1}).send('m3','w',{at:3.1}).lit('w',4,5).send('w','o',{at:4.8}).lit('o',5.7);
+ s.note(335,215,'적힌 값 → 바로 안내',{at:5,w:700,k:'code'}).note(335,248,'[어드민 조회] → 상품명 묻기',{at:6.2,w:700,k:'human'})}},
+{tab:'말과 동작',title:'답변 문장은 아무것도 실행하지 않습니다',dur:9,caps:[[0,'매뉴얼에는 같은 일로 세 번 이상 문의하면 즉시 넘기라고 적혀 있습니다.'],[2.2,'답변 노드가 "담당 부서로 넘기겠습니다"라고 써도, 글일 뿐 실제로 넘어간 곳은 없습니다.'],[5.4,'고객은 처리 중이라 믿고 상담원은 모르는 미감지 장애가 됩니다. 넘기는 일은 그래프의 경로로 만듭니다.']],draw(s){
+ s.box('q',70,80,104,50,'세 번째\n문의','data').box('a',225,80,116,54,'답변 노드','llm',{at:.2}).box('c',400,80,120,50,'고객','human',{at:.4}).box('h',400,230,120,50,'상담원','human',{at:.5});
+ s.edge('q','a',{at:.8}).edge('a','c',{at:.9}).send('q','a',{at:1.5,dur:.7}).lit('a',2.2,2.8).send('a','c',{at:2.8,t:'넘기겠습니다',k:'llm',dur:1.2}).lit('c',4,5.2).note(400,180,'연락이 오지 않음',{at:4.2,until:6,w:700});
+ s.box('g',225,230,116,54,'게이트','code',{at:5.6,sub:'넘기는 경로'}).edge('q','g',{at:6}).edge('g','h',{at:6.2}).send('q','g',{at:6.6,dur:.8}).lit('g',7.3,7.8).send('g','h',{at:7.7,dur:.8,t:'문의 내용',k:'code'}).lit('h',8.5)}}
+]};
+
+(()=>{
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
+const cl=v=>Math.max(0,Math.min(1,v)),ez=p=>1-Math.pow(1-cl(p),3),io=p=>{p=cl(p);return p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2};
+const svg=$('svg.stage');
+function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).append(e);return e}
+// 장면은 시간 t(초)만으로 화면이 정해진다. 그래서 멈춤, 되감기, 끌어 옮기기가 모두 같은 함수로 된다
+function Stage(){
+  const fx=[],B={},E={};
+  const gE=el('g',{}),gB=el('g',{}),gT=el('g',{});
+  const vis=(e,o)=>fx.push(t=>e.setAttribute('opacity',(ez((t-(o.at||0))/.45)*(o.until==null?1:1-cl((t-o.until)/.35))).toFixed(3)));
+  const lines=(p,x,y,s,z,w)=>{const a=String(s).split('\n'),h=z*1.3;a.forEach((l,i)=>{const n=el('text',{x,y:y+(i-(a.length-1)/2)*h+z*.35,'text-anchor':'middle','font-size':z,'font-weight':w||400},p);n.textContent=l});};
+  const S={
+    box(id,x,y,w,h,label,kind,o={}){
+      const g=el('g',{class:kind},gB),rx=kind=='llm'?Math.min(h/2,20):kind=='human'?8:3;
+      el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx,fill:'var(--bg)'},g);
+      const r=el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx,fill:'var(--c)',stroke:'var(--c)'},g);
+      if(kind=='data')r.setAttribute('stroke-dasharray','5 3');
+      if(kind=='human')el('rect',{x:x-w/2+4,y:y-h/2+4,width:w-8,height:h-8,rx:5,fill:'none',stroke:'var(--c)','stroke-width':1},g);
+      const n=String(label).split('\n').length;
+      lines(g,x,o.sub?y-(8+(String(o.sub).split('\n').length-1)*6):y,label,o.z||15,700);
+      if(o.sub)lines(g,x,y+n*7+4,o.sub,12);
+      const b=B[id]={x,y,w,h,lit:[],dim:[]};
+      fx.push(t=>{const a=ez((t-(o.at||0))/.45),out=o.until==null?1:1-cl((t-o.until)/.35);let l=0,d=1;
+        for(const[s,e]of b.lit)l=Math.max(l,cl((t-s)/.25)*(e==null?1:1-cl((t-e)/.25)));
+        for(const s of b.dim)d=Math.min(d,1-.72*cl((t-s)/.4));
+        g.setAttribute('opacity',(a*out*d).toFixed(3));g.setAttribute('transform',`translate(0 ${((1-a)*8).toFixed(2)})`);
+        r.setAttribute('fill-opacity',(.09+.2*l).toFixed(3));r.setAttribute('stroke-width',(1.6+2.2*l).toFixed(2))});
+      return S},
+    lit(id,a,b){B[id].lit.push([a,b]);return S},
+    dim(id,a){B[id].dim.push(a);return S},
+    edge(a,b,o={}){
+      const p=B[a],q=B[b],mx=(p.x+q.x)/2,my=(p.y+q.y)/2,dx=q.x-p.x,dy=q.y-p.y,L=Math.hypot(dx,dy)||1,k=o.bend||0;
+      const c=[mx-dy/L*k*2,my+dx/L*k*2];
+      const hit=(r,u,v,m)=>{const ex=u-r.x,ey=v-r.y,s=Math.min((r.w/2+m)/Math.abs(ex||1e-6),(r.h/2+m)/Math.abs(ey||1e-6));return[r.x+ex*s,r.y+ey*s]};
+      const s=hit(p,c[0],c[1],1),e=hit(q,c[0],c[1],7);
+      const g=el('g',{},gE),P=el('path',{d:`M${s}Q${c} ${e}`,fill:'none',stroke:'var(--mute)','stroke-width':1.8},g),n=P.getTotalLength();
+      const u=P.getPointAtLength(n-2),an=Math.atan2(e[1]-u.y,e[0]-u.x)*180/Math.PI;
+      const A=el('path',{d:'M6 0L-4 -5L-4 5Z',fill:'var(--mute)',transform:`translate(${e}) rotate(${an})`},g);
+      if(o.dash)P.setAttribute('stroke-dasharray','4 4');
+      if(o.label){const m=P.getPointAtLength(n*(o.pos||.5));lines(g,m.x+(o.lx||0),m.y+(o.ly==null?-10:o.ly),o.label,12)}
+      const at=o.at||0;
+      fx.push(t=>{const r=ez((t-at)/.5),d=(o.dim==null?1:1-.75*cl((t-o.dim)/.4))*(o.until==null?1:1-cl((t-o.until)/.35));
+        if(o.dash){g.setAttribute('opacity',r*d)}else{g.setAttribute('opacity',(r>0?1:0)*d);P.setAttribute('stroke-dasharray',`${n*r} ${n}`)}
+        A.setAttribute('opacity',r>.9?1:0)});
+      E[a+'>'+b]={P,n};return S},
+    // 선을 따라 움직이는 꼬리표
+    send(a,b,o={}){
+      const{P,n}=E[a+'>'+b]||E[b+'>'+a],rev=!E[a+'>'+b],g=el('g',{class:o.k||'data'},gT),at=o.at||0,d=o.dur||.9;
+      if(o.t){const w=o.w||Math.max(26,[...o.t].reduce((s,c)=>s+(c.charCodeAt(0)>255?12.5:7.4),0)+14);el('rect',{x:-w/2,y:-11,width:w,height:22,rx:11,fill:'var(--c)'},g);
+        const x=el('text',{y:4.4,'text-anchor':'middle','font-size':12.5,'font-weight':700,style:'fill:var(--bg)'},g);x.textContent=o.t}
+      else el('circle',{r:6,fill:'var(--c)'},g);
+      fx.push(t=>{const p=(t-at)/d;if(p<0||p>1.12){g.setAttribute('opacity',0);return}
+        const q=io(p),m=P.getPointAtLength(n*(rev?1-q:q));g.setAttribute('transform',`translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})`);g.setAttribute('opacity',p>1?1-(p-1)/.12:Math.min(1,p*8+.2))});
+      return S},
+    note(x,y,s,o={}){const g=el('g',{class:o.k||''},gT);lines(g,x,y,s,o.z||13,o.w||400);if(o.k)g.querySelectorAll('text').forEach(n=>n.style.fill='var(--c)');vis(g,o);return S},
+    bar(x,y,w,h,f,label,val,k,o={}){const g=el('g',{class:k},gB);const T=(xx,yy,s,a,b)=>{const n=el('text',{x:xx,y:yy,'text-anchor':a,'font-size':14,'font-weight':b},g);n.textContent=s;return n};
+      T(x,y-8,label,'start',700);const v=T(x+w,y-8,val,'end',700);el('rect',{x,y,width:w,height:h,fill:'var(--soft)',stroke:'var(--line)'},g);const r=el('rect',{x,y,width:0,height:h,fill:'var(--c)'},g);
+      vis(g,o);fx.push(t=>{const p=io((t-(o.at||0)-.3)/1.2);r.setAttribute('width',(w*f*p).toFixed(1));v.setAttribute('opacity',p>.98?1:0)});return S},
+    // 점 하나의 이동 경로: [[시각,x,y,투명도,종류?],...]
+    dot(keys,r=5){const c=el('circle',{r,fill:'var(--c)',class:'data'},gT);
+      fx.push(t=>{let i=0;while(i<keys.length-1&&t>=keys[i+1][0])i++;const a=keys[Math.max(0,i-1)],b=keys[i],p=i?io((t-b[0])/.7):1;
+        c.setAttribute('cx',(a[1]+(b[1]-a[1])*p).toFixed(1));c.setAttribute('cy',(a[2]+(b[2]-a[2])*p).toFixed(1));c.setAttribute('opacity',t<keys[0][0]?0:(a[3]+(b[3]-a[3])*p).toFixed(2));
+        const k=b[4]||'data';if(c.getAttribute('class')!=k)c.setAttribute('class',k)});return S},
+    render(t){fx.forEach(f=>f(t))}};
+  return S}
+const U=UNIT,tabs=$('.tabs'),play=$('.play'),seek=$('.ctl input'),capB=$('.cap b'),capP=$('.cap p');
+let i=0,t=0,on=false,last=0,st;
+U.scenes.forEach((s,n)=>{const b=document.createElement('button');b.type='button';b.textContent=`${n+1}. ${s.tab}`;b.onclick=()=>{open(n);go(true)};tabs.append(b)});
+function draw(){st.render(t);const s=U.scenes[i];let c=s.caps[0];for(const x of s.caps)if(t>=x[0])c=x;if(capP.textContent!=c[1])capP.textContent=c[1];seek.value=t/s.dur*1000}
+function open(n){i=n;t=0;svg.replaceChildren();st=Stage();const s=U.scenes[i];s.draw(st);capB.textContent=s.title;svg.setAttribute('aria-label',s.title+'. '+s.caps.map(c=>c[1]).join(' '));
+  [...tabs.children].forEach((b,k)=>b.setAttribute('aria-current',k==i));const b=tabs.children[i];tabs.scrollLeft=b.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+b.offsetWidth/2;
+  $('.prev').disabled=!i;$('.next').disabled=i==U.scenes.length-1;draw()}
+function go(v){on=v;last=0;label();if(v)requestAnimationFrame(tick)}
+function label(){play.textContent=on?'멈춤':t>=U.scenes[i].dur?'다시 보기':'재생'}
+function tick(n){if(!on)return;if(last)t+=Math.min(.1,(n-last)/1000);last=n;const s=U.scenes[i];
+  if(t>=s.dur+1.6&&i<U.scenes.length-1){open(i+1)}else if(t>=s.dur&&i==U.scenes.length-1){t=s.dur;draw();go(false);return}
+  draw();requestAnimationFrame(tick)}
+play.onclick=()=>{if(!on&&t>=U.scenes[i].dur)t=0;go(!on)};
+$('.prev').onclick=()=>{open(i-1);go(true)};$('.next').onclick=()=>{open(i+1);go(true)};
+seek.oninput=()=>{on=false;t=seek.value/1000*U.scenes[i].dur;draw();label()};
+if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
+window.motion={count:U.scenes.length,show(n,f){on=false;open(n);t=U.scenes[n].dur*f;draw();label()}};
+open(0);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){t=U.scenes[0].dur;draw();label()}else go(true);
+})();
+</script>
+</body></html>
