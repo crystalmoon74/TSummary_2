@@ -38,7 +38,7 @@
 
 ### 핵심 내용 퀴즈
 
-단원마다 5문제씩, 모두 25문제입니다. 문제 아래의 "정답 보기"를 누르면 정답과 해설이 펼쳐집니다.
+학습 목표에 맞춘 문제 63개입니다. 단원마다 11~14문제가 있습니다. 문제 아래의 "정답 보기"를 누르면 정답과 해설이 펼쳐집니다.
 
 **[퀴즈 풀기](https://crystalmoon74.github.io/TSummary_2/quiz.html)** · [1. LangGraph](https://crystalmoon74.github.io/TSummary_2/quiz.html?unit=1) · [2. 고객 응대](https://crystalmoon74.github.io/TSummary_2/quiz.html?unit=2) · [3. 뉴스레터](https://crystalmoon74.github.io/TSummary_2/quiz.html?unit=3) · [4. 영화 추천](https://crystalmoon74.github.io/TSummary_2/quiz.html?unit=4) · [5. 딥리서치](https://crystalmoon74.github.io/TSummary_2/quiz.html?unit=5)
 
